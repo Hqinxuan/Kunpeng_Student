@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block page_title %}监测总览{% endblock %}
+{% block title %}监测总览 - 校园压力无感监测系统{% endblock %}
+
+{% block content %}
+<div class="panel" style="margin-bottom:20px;">
+    <div class="panel-body">
+        <div class="row" style="display:flex;gap:16px;flex-wrap:wrap;">
+            <div>
+                <label class="form-label">班级</label>
+                <select class="form-control" id="classFilter" style="width:160px;">
+                    <option value="">全部班级</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">场景</label>
+                <select class="form-control" id="sceneFilter" style="width:160px;">
+                    <option value="">全部场景</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">开始日期</label>
+                <input type="date" class="form-control" id="dateFrom" style="width:160px;">
+            </div>
+            <div>
+                <label class="form-label">结束日期</label>
+                <input type="date" class="form-control" id="dateTo" style="width:160px;">
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+                <button class="btn-tech primary" onclick="loadMonitoring()"><i class="bi bi-search"></i> 查询</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel-grid">
+    <div class="panel" style="grid-column: span 2;">
+        <div class="panel-header">
+            <h5><i class="bi bi-graph-up" style="color:var(--accent-blue);"></i> 班级压力趋势</h5>
+        </div>
+        <div class="panel-body">
+            <div class="chart-container">
+                <canvas id="trendChart" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel-grid">
+    <div class="panel">
+        <div class="panel-header">
+            <h5><i class="bi bi-grid-3x3-gap-fill" style="color:var(--accent-purple);"></i> 班级 × 场景 压力热力表</h5>
+        </div>
+        <div class="panel-body" style="overflow-x:auto;">
+            <div id="heatmapContainer" style="color:var(--text-muted);text-align:center;padding:20px;">
+                暂无数据
+            </div>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-header">
+            <h5><i class="bi bi-table" style="color:var(--accent-cyan);"></i> 历史记录</h5>
+        </div>
+        <div class="panel-body" style="overflow-x:auto;">
+            <table class="table" id="recordsTable">
+                <thead>
+                    <tr><th>日期</th><th>班级</th><th>场景</th><th>压力指数</th><th>样本</th><th>等级</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);">暂无数据</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        loadFilters();
+        loadMonitoring();
+    });
+
+    async function loadFilters() {
+        try {
+            const classes = await apiGet('/api/classes');
+            const sel = document.getElementById('classFilter');
+            if (classes.classes) classes.classes.forEach(c => {
+                sel.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+            });
+        } catch(e) {}
+        try {
+            const scenes = await apiGet('/api/scenes');
+            const sel = document.getElementById('sceneFilter');
+            if (scenes.scenes) scenes.scenes.forEach(s => {
+                sel.innerHTML += `<option value="${s.id}">${s.name}</option>`;
+            });
+        } catch(e) {}
+    }
+
+    async function loadMonitoring() {
+        const classId = document.getElementById('classFilter').value;
+        const sceneId = document.getElementById('sceneFilter').value;
+        const dateFrom = document.getElementById('dateFrom').value;
+        const dateTo = document.getElementById('dateTo').value;
+
+        try {
+            const data = await apiGet('/api/analysis/records', {class_id: classId, scene_id: sceneId, date_from: dateFrom, date_to: dateTo});
+            const tbody = document.querySelector('#recordsTable tbody');
+            if (!data.records || data.records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);">暂无数据</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.records.map(r => `
+                <tr>
+                    <td>${formatDate(r.date)}</td>
+                    <td>${r.class_name || '-'}</td>
+                    <td>${r.scene_name || '-'}</td>
+                    <td style="font-weight:600;color:${stressLevelColor(r.warning_level)}">${r.avg_stress}</td>
+                    <td>${r.sample_count}</td>
+                    <td><span class="badge-level ${r.warning_level}">${stressLevelName(r.warning_level)}</span></td>
+                </tr>
+            `).join('');
+        } catch(e) {
+            console.error('Failed:', e);
+        }
+    }
+</script>
+{% endblock %}

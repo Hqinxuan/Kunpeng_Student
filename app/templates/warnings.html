@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block page_title %}预警管理{% endblock %}
+{% block title %}预警管理 - 校园压力无感监测系统{% endblock %}
+
+{% block content %}
+<div class="panel" style="margin-bottom:20px;">
+    <div class="panel-body">
+        <div class="row" style="display:flex;gap:16px;flex-wrap:wrap;">
+            <div>
+                <label class="form-label">等级</label>
+                <select class="form-control" id="levelFilter" style="width:140px;">
+                    <option value="">全部等级</option>
+                    <option value="red">红色警报</option>
+                    <option value="orange">橙色预警</option>
+                    <option value="yellow">黄色关注</option>
+                    <option value="green">绿色正常</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">班级</label>
+                <select class="form-control" id="classFilter" style="width:160px;">
+                    <option value="">全部班级</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">状态</label>
+                <select class="form-control" id="ackFilter" style="width:120px;">
+                    <option value="">全部</option>
+                    <option value="0">未处理</option>
+                    <option value="1">已处理</option>
+                </select>
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+                <button class="btn-tech small" onclick="loadWarnings()"><i class="bi bi-arrow-clockwise"></i> 刷新</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="warningList"></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        loadClassFilter();
+        loadWarnings();
+        ['levelFilter','classFilter','ackFilter'].forEach(id => {
+            document.getElementById(id).addEventListener('change', loadWarnings);
+        });
+    });
+
+    async function loadClassFilter() {
+        try {
+            const data = await apiGet('/api/classes');
+            const sel = document.getElementById('classFilter');
+            if (data.classes) data.classes.forEach(c => {
+                sel.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+            });
+        } catch(e) {}
+    }
+
+    async function loadWarnings() {
+        const container = document.getElementById('warningList');
+        container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);"><div class="spinner-border spinner-border-sm" role="status"></div> 加载中...</div>';
+        try {
+            const params = {per_page: 50, level: document.getElementById('levelFilter').value};
+            const cid = document.getElementById('classFilter').value;
+            const ack = document.getElementById('ackFilter').value;
+            if (cid) params.class_id = cid;
+            if (ack !== '') params.acknowledged = ack;
+            const data = await apiGet('/api/warnings', params);
+            if (!data.warnings || data.warnings.length === 0) {
+                container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted);"><i class="bi bi-check-circle" style="font-size:32px;display:block;margin-bottom:8px;"></i>暂无预警</div>';
+                return;
+            }
+            container.innerHTML = data.warnings.map(w => `
+                <div class="warning-card level-${w.level}">
+                    <div style="display:flex;justify-content:space-between;align-items:start;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span class="badge-level ${w.level}">${stressLevelName(w.level)}</span>
+                            <strong>${w.title}</strong>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <small style="color:var(--text-muted);">${formatDate(w.created_at)}</small>
+                            ${!w.is_acknowledged ? `<button class="btn-tech small" onclick="acknowledge(${w.id})"><i class="bi bi-check-lg"></i> 处理</button>` :
+                            `<span style="font-size:11px;color:var(--accent-green);"><i class="bi bi-check-circle-fill"></i> 已处理</span>`}
+                        </div>
+                    </div>
+                    <p style="margin:8px 0 0;font-size:13px;color:var(--text-secondary);">${w.message}</p>
+                    ${w.class_name ? `<small style="color:var(--text-muted);"><i class="bi bi-building me-1"></i>${w.class_name}</small>` : ''}
+                </div>
+            `).join('');
+        } catch(e) {
+            container.innerHTML = `<div style="text-align:center;padding:40px;color:var(--accent-red);">加载失败: ${e.message}</div>`;
+        }
+    }
+
+    async function acknowledge(id) {
+        try {
+            await apiPost(`/api/warnings/${id}/acknowledge`, {});
+            loadWarnings();
+        } catch(e) { alert(e.message); }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block page_title %}系统设置{% endblock %}
+{% block title %}系统设置 - 校园压力无感监测系统{% endblock %}
+
+{% block content %}
+<ul class="nav nav-tabs mb-4" id="settingsTabs">
+    <li class="nav-item"><a class="nav-link active" data-tab="classes" href="#">班级管理</a></li>
+    <li class="nav-item"><a class="nav-link" data-tab="scenes" href="#">场景管理</a></li>
+    <li class="nav-item"><a class="nav-link" data-tab="users" href="#">用户管理</a></li>
+</ul>
+
+<div id="tab-classes" class="settings-panel">
+    <div class="panel">
+        <div class="panel-header">
+            <h5><i class="bi bi-building" style="color:var(--accent-blue);"></i> 班级列表</h5>
+            <button class="btn-tech primary small" onclick="showAddClass()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="panel-body" style="overflow-x:auto;">
+            <table class="table" id="classesTable">
+                <thead><tr><th>ID</th><th>名称</th><th>年级</th><th>描述</th><th>操作</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="tab-scenes" class="settings-panel" style="display:none;">
+    <div class="panel">
+        <div class="panel-header">
+            <h5><i class="bi bi-image" style="color:var(--accent-purple);"></i> 场景列表</h5>
+        </div>
+        <div class="panel-body" style="overflow-x:auto;">
+            <table class="table" id="scenesTable">
+                <thead><tr><th>ID</th><th>名称</th><th>代码</th><th>基础压力</th><th>描述</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="tab-users" class="settings-panel" style="display:none;">
+    <div class="panel">
+        <div class="panel-header">
+            <h5><i class="bi bi-people" style="color:var(--accent-cyan);"></i> 用户列表</h5>
+            <button class="btn-tech primary small" onclick="showAddUser()"><i class="bi bi-plus-lg"></i> 新增</button>
+        </div>
+        <div class="panel-body" style="overflow-x:auto;">
+            <table class="table" id="usersTable">
+                <thead><tr><th>ID</th><th>用户名</th><th>显示名</th><th>角色</th><th>班级</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('#settingsTabs .nav-link').forEach(tab => {
+            tab.addEventListener('click', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('#settingsTabs .nav-link').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.settings-panel').forEach(p => p.style.display = 'none');
+                document.getElementById('tab-' + this.dataset.tab).style.display = 'block';
+                loadTab(this.dataset.tab);
+            });
+        });
+        loadTab('classes');
+    });
+
+    function roleName(role) {
+        var map = {admin:'管理员', counselor:'心理教师', teacher:'班主任'};
+        return map[role] || role;
+    }
+    async function loadTab(tab) {
+        if (tab === 'classes') loadClasses();
+        else if (tab === 'scenes') loadScenes();
+        else if (tab === 'users') loadUsers();
+    }
+
+    async function loadClasses() {
+        const tbody = document.querySelector('#classesTable tbody');
+        try {
+            const data = await apiGet('/api/classes');
+            tbody.innerHTML = (data.classes || []).map(c => `
+                <tr>
+                    <td>${c.id}</td>
+                    <td><strong>${c.name}</strong></td>
+                    <td>${c.grade}年级</td>
+                    <td style="color:var(--text-muted);">${c.description || '-'}</td>
+                    <td><button class="btn-tech danger small" onclick="deleteClass(${c.id})"><i class="bi bi-trash"></i></button></td>
+                </tr>
+            `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">暂无班级</td></tr>';
+        } catch(e) { tbody.innerHTML = `<tr><td colspan="5" style="color:var(--accent-red);">${e.message}</td></tr>`; }
+    }
+
+    async function loadScenes() {
+        const tbody = document.querySelector('#scenesTable tbody');
+        try {
+            const data = await apiGet('/api/scenes');
+            tbody.innerHTML = (data.scenes || []).map(s => `
+                <tr>
+                    <td>${s.id}</td>
+                    <td><strong>${s.name}</strong></td>
+                    <td style="color:var(--text-muted);">${s.code}</td>
+                    <td><span class="badge-level ${s.base_stress >= 50 ? 'orange' : s.base_stress >= 30 ? 'yellow' : 'green'}">${s.base_stress}</span></td>
+                    <td style="color:var(--text-muted);">${s.description || '-'}</td>
+                </tr>
+            `).join('');
+        } catch(e) { tbody.innerHTML = `<tr><td colspan="5" style="color:var(--accent-red);">${e.message}</td></tr>`; }
+    }
+
+    async function loadUsers() {
+        const tbody = document.querySelector('#usersTable tbody');
+        try {
+            const data = await apiGet('/api/users');
+            tbody.innerHTML = (data.users || []).map(u => `
+                <tr>
+                    <td>${u.id}</td>
+                    <td>${u.username}</td>
+                    <td>${u.display_name}</td>
+                    <td><span style="color:${u.role === 'admin' ? 'var(--accent-purple)' : u.role === 'counselor' ? 'var(--accent-cyan)' : 'var(--text-secondary)'};">${roleName(u.role)}</span></td>
+                    <td style="color:var(--text-muted);">${u.class_name || '-'}</td>
+                    <td>${u.is_active ? '<span style="color:var(--accent-green);">启用</span>' : '<span style="color:var(--accent-red);">禁用</span>'}</td>
+                    <td><button class="btn-tech danger small" onclick="deleteUser(${u.id})"><i class="bi bi-trash"></i></button></td>
+                </tr>
+            `).join('');
+        } catch(e) { tbody.innerHTML = `<tr><td colspan="7" style="color:var(--accent-red);">${e.message}</td></tr>`; }
+    }
+
+    async function showAddClass() {
+        const name = prompt('请输入班级名称（如：九年级(1)班）');
+        if (!name) return;
+        const grade = prompt('请输入年级（7/8/9）');
+        if (!grade) return;
+        try {
+            await apiPost('/api/classes', {name, grade: parseInt(grade)});
+            loadClasses();
+        } catch(e) { alert(e.message); }
+    }
+
+    async function deleteClass(id) {
+        if (!confirm('确认删除此班级？')) return;
+        try { await apiDelete('/api/classes/' + id); loadClasses(); }
+        catch(e) { alert(e.message); }
+    }
+
+    async function showAddUser() {
+        const username = prompt('请输入用户名');
+        if (!username) return;
+        const password = prompt('请输入密码');
+        if (!password) return;
+        const display_name = prompt('请输入显示名称') || username;
+        const role = prompt('请输入角色（admin/counselor/teacher）') || 'teacher';
+        try {
+            await apiPost('/api/users', {username, password, display_name, role});
+            loadUsers();
+        } catch(e) { alert(e.message); }
+    }
+
+    async function deleteUser(id) {
+        if (!confirm('确认删除此用户？')) return;
+        try { await apiDelete('/api/users/' + id); loadUsers(); }
+        catch(e) { alert(e.message); }
+    }
+</script>
+{% endblock %}

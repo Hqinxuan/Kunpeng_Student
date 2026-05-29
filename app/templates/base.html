@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}校园压力无感监测系统{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-icon"><i class="bi bi-shield-check"></i></div>
+                <div>
+                    <div class="logo-text">校园压力监测</div>
+                    <div class="logo-sub">Campus Stress Monitor</div>
+                </div>
+            </div>
+            <ul class="sidebar-nav">
+                <li class="nav-item">
+                    <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+                        <i class="bi bi-grid-1x2-fill"></i>
+                        <span>仪表盘</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('dashboard.monitoring') }}" class="nav-link {% if request.endpoint == 'dashboard.monitoring' %}active{% endif %}">
+                        <i class="bi bi-graph-up-arrow"></i>
+                        <span>监测总览</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('warnings.list_warnings') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('warnings') %}active{% endif %}">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>预警管理</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('interventions.list_interventions') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('interventions') %}active{% endif %}">
+                        <i class="bi bi-heart-pulse-fill"></i>
+                        <span>干预措施</span>
+                    </a>
+                </li>
+                {% if current_user.is_admin() %}
+                <li class="nav-item">
+                    <a href="{{ url_for('settings.classes') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('settings') %}active{% endif %}">
+                        <i class="bi bi-sliders2"></i>
+                        <span>系统设置</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+            <div class="sidebar-footer">Campus Stress Monitor v1.0</div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <div>
+                        <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    {% if current_user.is_authenticated %}
+                    <span class="user-badge">
+                        <span class="user-avatar">{{ current_user.display_name[0] }}</span>
+                        <span>{{ current_user.display_name }}</span>
+                        <span class="status-badge" style="font-size:11px;color:var(--text-muted);margin-left:4px;">
+                            {% if current_user.role == 'admin' %}管理员
+                            {% elif current_user.role == 'counselor' %}心理教师
+                            {% else %}班主任{% endif %}
+                        </span>
+                    </span>
+                    {% endif %}
+                    <a href="{{ url_for('auth.logout') }}" class="btn-tech small">
+                        <i class="bi bi-box-arrow-right"></i>
+                    </a>
+                </div>
+            </header>
+
+            <div class="flash-container">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                <i class="bi bi-info-circle me-2"></i>{{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" style="filter:invert(1);opacity:0.5;"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <div class="page-content">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="{{ url_for('static', filename='js/utils.js') }}"></script>
+    <script>
+        document.getElementById('sidebarToggle')?.addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('collapsed');
+        });
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

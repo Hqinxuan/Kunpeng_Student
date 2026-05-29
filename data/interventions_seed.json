@@ -1,0 +1,58 @@
+[
+  {
+    "level": "green",
+    "category": "maintenance",
+    "title": "保持现状，定期关注",
+    "summary": "当前班级压力水平正常，维持现有节奏，定期观察即可。",
+    "detailed_actions": "1. 按正常课表进行教学\n2. 保障每日体育锻炼时间\n3. 每周进行一次班级心情晴雨表检查\n4. 班主任定期观察学生课间状态",
+    "priority": 1
+  },
+  {
+    "level": "yellow",
+    "category": "activity",
+    "title": "增加课间放松活动",
+    "summary": "在课间引入简短放松活动，帮助学生缓解轻度学习压力。",
+    "detailed_actions": "1. 每节课间引入5分钟伸展操\n2. 每周组织一次班级团体游戏\n3. 教师安排5分钟非正式一对一交流\n4. 在教室设置'心情角'供学生表达情绪",
+    "priority": 1
+  },
+  {
+    "level": "yellow",
+    "category": "academic",
+    "title": "适度调节学业节奏",
+    "summary": "近期学业节奏偏快，建议适当调整作业量和考试安排。",
+    "detailed_actions": "1. 检查近期作业量是否合理\n2. 错开各科测验时间\n3. 每两周安排一天'无作业日'\n4. 减少机械重复性作业，增加探究性学习",
+    "priority": 2
+  },
+  {
+    "level": "orange",
+    "category": "counseling",
+    "title": "启动团体心理辅导",
+    "summary": "班级压力水平偏高，建议安排心理教师开展团体辅导活动。",
+    "detailed_actions": "1. 安排心理教师开展压力管理团体辅导（每两周一次）\n2. 发家长知情书（可选）\n3. 两周内减少考试频次\n4. 班主任开展'压力应对'主题班会\n5. 建立班级互助小组",
+    "priority": 1
+  },
+  {
+    "level": "orange",
+    "category": "academic",
+    "title": "减轻学业负荷",
+    "summary": "当前学业负荷较重，需在一定时期内显著减轻学习压力。",
+    "detailed_actions": "1. 两周内作业量减少30%\n2. 推迟非必要的阶段性测验\n3. 增设自主学习课，代替新内容讲授\n4. 鼓励学生进行课外阅读和兴趣活动",
+    "priority": 2
+  },
+  {
+    "level": "red",
+    "category": "counseling",
+    "title": "立即启动个体干预",
+    "summary": "班级压力达到警戒水平，需立即启动系统性的个体和团体干预措施。",
+    "detailed_actions": "1. 心理教师立即与班级见面，评估整体状况\n2. 开放自愿个体心理咨询预约通道\n3. 三天内召开家长-教师联席会\n4. 每日安排放松训练时段\n5. 对重点关注学生建立跟踪档案",
+    "priority": 1
+  },
+  {
+    "level": "red",
+    "category": "systemic",
+    "title": "系统性减压措施",
+    "summary": "从学校管理层面采取系统性措施，全面降低班级压力水平。",
+    "detailed_actions": "1. 暂停各类正式考试一周\n2. 每周用两节课替换为放松活动（体育、音乐、美术等）\n3. 学校管理层审核班级课表合理性\n4. 评估并调整作息时间安排\n5. 引入校外心理援助资源",
+    "priority": 2
+  }
+]

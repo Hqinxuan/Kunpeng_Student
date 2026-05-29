@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block page_title %}图片分析详情{% endblock %}
+{% block title %}图片详情 - 校园压力无感监测系统{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:16px;">
+    <a href="{{ url_for('images.list_images') }}" class="btn-tech small">
+        <i class="bi bi-arrow-left"></i> 返回列表
+    </a>
+</div>
+
+<div class="row" style="display:flex;gap:24px;flex-wrap:wrap;">
+    <div class="panel" style="flex:1;min-width:300px;">
+        <div class="panel-body p-0" style="min-height:300px;display:flex;align-items:center;justify-content:center;background:var(--bg-secondary);">
+            <div id="imageContainer" style="text-align:center;padding:24px;color:var(--text-muted);width:100%;">
+                <i class="bi bi-image" style="font-size:48px;display:block;margin-bottom:8px;"></i>
+                <span>加载中...</span>
+            </div>
+        </div>
+    </div>
+
+    <div style="flex:1;min-width:300px;">
+        <div class="panel" style="margin-bottom:16px;">
+            <div class="panel-header">
+                <h5><i class="bi bi-info-circle" style="color:var(--accent-blue);"></i> 图片信息</h5>
+            </div>
+            <div class="panel-body" id="imageMeta">
+                <p style="color:var(--text-muted);">加载中...</p>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h5><i class="bi bi-cpu" style="color:var(--accent-purple);"></i> 压力分析</h5>
+                <span id="analysisStatus"></span>
+            </div>
+            <div class="panel-body" id="analysisResult">
+                <div style="text-align:center;padding:20px;color:var(--text-muted);">
+                    <p>尚未分析</p>
+                    <button class="btn-tech primary" id="analyzeBtn" onclick="startAnalysis()">
+                        <i class="bi bi-cpu"></i> 开始分析
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const imageId = {{ image_id }};
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadImage();
+    });
+
+    async function loadImage() {
+        try {
+            const img = await apiGet('/api/images/' + imageId);
+            document.getElementById('imageContainer').innerHTML = `
+                <img src="/uploads/${img.file_path}" style="max-width:100%;max-height:500px;border-radius:8px;"
+                     onerror="this.parentElement.innerHTML='<i class=\\'bi bi-image\\' style=\\'font-size:48px;display:block;color:var(--text-muted);\\'>加载失败</i>'">
+            `;
+
+            document.getElementById('imageMeta').innerHTML = `
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+                    <span style="color:var(--text-muted);">文件名</span><span>${img.original_filename}</span>
+                    <span style="color:var(--text-muted);">班级</span><span>${img.class_name || '-'}</span>
+                    <span style="color:var(--text-muted);">场景</span><span>${img.scene_name || '未标注'}</span>
+                    <span style="color:var(--text-muted);">尺寸</span><span>${img.width} × ${img.height}</span>
+                    <span style="color:var(--text-muted);">上传时间</span><span>${formatDateTime(img.upload_time)}</span>
+                    <span style="color:var(--text-muted);">状态</span>
+                    <span class="status-badge status-${img.status}" style="padding:2px 10px;border-radius:10px;font-size:11px;background:var(--bg-secondary);">
+                        ${{pending:'待分析',analyzing:'分析中',completed:'已完成',error:'异常'}[img.status] || img.status}
+                    </span>
+                </div>
+            `;
+
+            if (img.analysis) {
+                displayResult(img.analysis);
+            }
+        } catch(e) {
+            document.getElementById('imageMeta').innerHTML = `<p style="color:var(--accent-red);">加载失败: ${e.message}</p>`;
+        }
+    }
+
+    function displayResult(a) {
+        const indicator = document.getElementById('analysisStatus');
+        const si = a.stress_index;
+        const level = a.warning_level || 'green';
+        const color = stressLevelColor(level);
+
+        indicator.innerHTML = `<span class="badge-level ${level}">${stressLevelName(level)} ${si}</span>`;
+
+        document.getElementById('analysisResult').innerHTML = `
+            <div style="text-align:center;margin-bottom:20px;">
+                <div style="font-size:42px;font-weight:700;color:${color};">${si}</div>
+                <div style="font-size:12px;color:var(--text-muted);">压力指数</div>
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:12px;">行为维度 (40%)</span>
+                    <span style="font-size:12px;color:var(--accent-cyan);">${a.behavioral?.composite || 0}</span>
+                </div>
+                <div class="progress"><div class="progress-bar" style="width:${a.behavioral?.composite || 0}%;background:var(--accent-cyan);"></div></div>
+            </div>
+            <div style="margin-bottom:16px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:12px;">环境维度 (30%)</span>
+                    <span style="font-size:12px;color:var(--accent-blue);">${a.environmental?.composite || 0}</span>
+                </div>
+                <div class="progress"><div class="progress-bar" style="width:${a.environmental?.composite || 0}%;background:var(--accent-blue);"></div></div>
+            </div>
+            <div style="margin-bottom:16px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                    <span style="font-size:12px;">文字维度 (30%)</span>
+                    <span style="font-size:12px;color:var(--accent-purple);">${a.text?.composite || 0}</span>
+                </div>
+                <div class="progress"><div class="progress-bar" style="width:${a.text?.composite || 0}%;background:var(--accent-purple);"></div></div>
+            </div>
+
+            ${a.text?.ocr_text ? `
+            <div style="margin-top:12px;padding:12px;background:var(--bg-secondary);border-radius:var(--radius-sm);">
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">OCR 识别文字</div>
+                <div style="font-size:12px;color:var(--text-secondary);">${a.text.ocr_text}</div>
+            </div>` : ''}
+        `;
+    }
+
+    async function startAnalysis() {
+        const btn = document.getElementById('analyzeBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> 分析中...';
+        document.getElementById('analysisResult').innerHTML = '<div style="text-align:center;padding:20px;"><span class="spinner-border"></span><p style="color:var(--text-muted);margin-top:8px;">AI 分析中...</p></div>';
+
+        try {
+            const result = await apiPost('/api/images/' + imageId + '/analyze', {});
+            // Reload to show full analysis
+            await loadImage();
+        } catch(e) {
+            document.getElementById('analysisResult').innerHTML = `
+                <div style="text-align:center;padding:20px;color:var(--accent-red);">
+                    <i class="bi bi-exclamation-circle" style="font-size:24px;display:block;margin-bottom:8px;"></i>
+                    分析失败: ${e.message}
+                    <button class="btn-tech small" style="margin-top:8px;" onclick="startAnalysis()">重试</button>
+                </div>`;
+        }
+    }
+</script>
+{% endblock %}

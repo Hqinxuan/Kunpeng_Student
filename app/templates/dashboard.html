@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block page_title %}仪表盘{% endblock %}
+{% block title %}仪表盘 - 校园压力无感监测系统{% endblock %}
+
+{% block content %}
+<div class="stat-cards" id="summaryCards">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="bi bi-image-fill"></i></div>
+        <div class="stat-body">
+            <div class="stat-value" id="totalImages">--</div>
+            <div class="stat-label">已分析图片</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple"><i class="bi bi-speedometer2"></i></div>
+        <div class="stat-body">
+            <div class="stat-value" id="avgStress">--</div>
+            <div class="stat-label">平均压力指数</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow"><i class="bi bi-bell-fill"></i></div>
+        <div class="stat-body">
+            <div class="stat-value" id="activeWarnings">--</div>
+            <div class="stat-label">活跃预警</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="bi bi-building"></i></div>
+        <div class="stat-body">
+            <div class="stat-value" id="classesMonitored">--</div>
+            <div class="stat-label">监测班级</div>
+        </div>
+    </div>
+</div>
+
+<div class="panel-grid">
+    <div class="panel" style="grid-column: span 2;">
+        <div class="panel-header">
+            <h5><i class="bi bi-graph-up" style="color:var(--accent-blue);"></i> 30天压力趋势</h5>
+            <select class="form-control" style="width:auto;padding:4px 8px;font-size:12px;" id="trendClassFilter">
+                <option value="">全部班级</option>
+            </select>
+        </div>
+        <div class="panel-body">
+            <div class="chart-container">
+                <canvas id="trendChart" height="80"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-header">
+            <h5><i class="bi bi-pie-chart-fill" style="color:var(--accent-purple);"></i> 场景分布</h5>
+        </div>
+        <div class="panel-body">
+            <div class="chart-container">
+                <canvas id="sceneChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="panel-grid">
+    <div class="panel">
+        <div class="panel-header">
+            <h5><i class="bi bi-bar-chart-fill" style="color:var(--accent-cyan);"></i> 班级压力对比</h5>
+        </div>
+        <div class="panel-body">
+            <div class="chart-container">
+                <canvas id="classCompareChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="panel">
+        <div class="panel-header">
+            <h5><i class="bi bi-bell" style="color:var(--accent-yellow);"></i> 最新预警</h5>
+            <a href="{{ url_for('warnings.list_warnings') }}" class="btn-tech small">查看全部</a>
+        </div>
+        <div class="panel-body" id="recentWarnings">
+            <div style="text-align:center;padding:32px 0;color:var(--text-muted);">
+                <i class="bi bi-check-circle" style="font-size:32px;display:block;margin-bottom:8px;"></i>
+                暂无预警
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

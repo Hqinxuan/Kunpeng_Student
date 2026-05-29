@@ -1,0 +1,32 @@
+# Database
+instance/
+*.db
+
+# Uploaded images
+uploads/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.venv/
+venv/
+
+# Claude Code
+.claude/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test files
+test_*.jpg
+test_*.png
+
+# Environment
+.env

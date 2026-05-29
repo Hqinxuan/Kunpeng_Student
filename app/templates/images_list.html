@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}图片管理 - 校园压力无感监测系统{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <h4 class="mb-0"><i class="bi bi-images me-2"></i>图片管理</h4>
+    <div>
+        <button class="btn btn-outline-danger btn-sm me-2 d-none" id="batchDeleteBtn">
+            <i class="bi bi-trash"></i> 批量删除
+        </button>
+        <button class="btn btn-outline-primary btn-sm me-2 d-none" id="batchAnalyzeBtn">
+            <i class="bi bi-cpu"></i> 批量分析
+        </button>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('uploadInput').click()">
+            <i class="bi bi-cloud-upload"></i> 上传图片
+        </button>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="row g-2 mb-3">
+    <div class="col-md-3">
+        <select class="form-select form-select-sm" id="filterClass">
+            <option value="">全部班级</option>
+        </select>
+    </div>
+    <div class="col-md-3">
+        <select class="form-select form-select-sm" id="filterScene">
+            <option value="">全部场景</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select form-select-sm" id="filterStatus">
+            <option value="">全部状态</option>
+            <option value="pending">待分析</option>
+            <option value="analyzing">分析中</option>
+            <option value="completed">已完成</option>
+            <option value="error">异常</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <input type="date" class="form-control form-control-sm" id="filterDateFrom" placeholder="开始日期">
+    </div>
+    <div class="col-md-2">
+        <input type="date" class="form-control form-control-sm" id="filterDateTo" placeholder="结束日期">
+    </div>
+</div>
+
+<!-- Upload Zone -->
+<div class="upload-zone mb-4" id="uploadZone">
+    <i class="bi bi-cloud-arrow-up d-block"></i>
+    <p class="fw-bold">拖拽图片到此处或点击上传</p>
+    <p class="small">支持 JPG、PNG 格式，单文件最大 16MB，可批量上传</p>
+    <input type="file" id="uploadInput" accept="image/*" multiple hidden>
+</div>
+
+<!-- Upload Progress -->
+<div class="d-none mb-4" id="uploadProgress">
+    <div class="d-flex align-items-center gap-2">
+        <div class="spinner-border spinner-border-sm" role="status"></div>
+        <span id="uploadProgressText">正在上传...</span>
+    </div>
+    <div class="progress mt-2" style="height: 6px;">
+        <div class="progress-bar" id="uploadProgressBar" style="width: 0%"></div>
+    </div>
+</div>
+
+<!-- Image Grid -->
+<div class="image-grid" id="imageGrid">
+    <p class="text-muted text-center w-100 py-5">加载中...</p>
+</div>
+
+<!-- Pagination -->
+<nav class="mt-4" id="pagination">
+    <ul class="pagination justify-content-center"></ul>
+</nav>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/image-upload.js') }}"></script>
+{% endblock %}

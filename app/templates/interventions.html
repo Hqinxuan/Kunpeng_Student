@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block page_title %}干预措施库{% endblock %}
+{% block title %}干预措施库 - 校园压力无感监测系统{% endblock %}
+
+{% block content %}
+<ul class="nav nav-tabs mb-4" id="levelTabs">
+    <li class="nav-item"><a class="nav-link active" data-level="all" href="#">全部</a></li>
+    <li class="nav-item"><a class="nav-link" data-level="green" href="#">绿色·正常</a></li>
+    <li class="nav-item"><a class="nav-link" data-level="yellow" href="#">黄色·关注</a></li>
+    <li class="nav-item"><a class="nav-link" data-level="orange" href="#">橙色·预警</a></li>
+    <li class="nav-item"><a class="nav-link" data-level="red" href="#">红色·警报</a></li>
+</ul>
+
+<div style="margin-bottom:16px;">
+    <input type="text" class="form-control" id="searchInput" placeholder="搜索干预措施..." style="max-width:320px;">
+</div>
+
+<div class="panel-grid" id="interventionList">
+    <div style="grid-column:span 2;text-align:center;padding:40px;color:var(--text-muted);">加载中...</div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var catNames = {
+    maintenance: '日常维护',
+    activity: '放松活动',
+    academic: '学业调节',
+    counseling: '心理辅导',
+    systemic: '系统措施'
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('#levelTabs .nav-link').forEach(function(tab) {
+        tab.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelectorAll('#levelTabs .nav-link').forEach(function(t) { t.classList.remove('active'); });
+            this.classList.add('active');
+            loadInterventions();
+        });
+    });
+    document.getElementById('searchInput').addEventListener('input', debounce(loadInterventions, 300));
+    loadInterventions();
+});
+
+function getCurrentLevel() {
+    var active = document.querySelector('#levelTabs .nav-link.active');
+    return active ? active.getAttribute('data-level') : 'all';
+}
+
+function loadInterventions() {
+    var container = document.getElementById('interventionList');
+    container.innerHTML = '<div style="grid-column:span 2;text-align:center;padding:40px;color:var(--text-muted);">加载中...</div>';
+    var params = {level: getCurrentLevel()};
+    var search = document.getElementById('searchInput').value.trim();
+    if (search) params.search = search;
+
+    apiGet('/api/interventions', params).then(function(data) {
+        if (!data.interventions || data.interventions.length === 0) {
+            container.innerHTML = '<div style="grid-column:span 2;text-align:center;padding:40px;color:var(--text-muted);">暂无匹配措施</div>';
+            return;
+        }
+        var html = '';
+        data.interventions.forEach(function(i) {
+            html += '<div class="intervention-card">';
+            html += '  <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px;">';
+            html += '    <span class="badge-level ' + i.level + '">' + stressLevelName(i.level) + '</span>';
+            html += '    <span style="font-size:11px;color:var(--text-muted);text-transform:capitalize;">' + (catNames[i.category] || i.category) + '</span>';
+            html += '  </div>';
+            html += '  <h6 style="margin:0 0 8px;font-size:14px;">' + i.title + '</h6>';
+            html += '  <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">' + i.summary + '</p>';
+            html += '  <button class="btn-tech small" onclick="showActions(' + i.id + ')"><i class="bi bi-eye"></i> 查看详细</button>';
+            html += '  <div id="actions-' + i.id + '" style="display:none;margin-top:12px;padding:12px;background:var(--bg-secondary);border-radius:var(--radius-sm);font-size:12px;color:var(--text-secondary);white-space:pre-line;">' + i.detailed_actions + '</div>';
+            html += '</div>';
+        });
+        container.innerHTML = html;
+    }).catch(function(e) {
+        container.innerHTML = '<div style="grid-column:span 2;text-align:center;padding:40px;color:var(--accent-red);">加载失败: ' + e.message + '</div>';
+    });
+}
+
+function showActions(id) {
+    var el = document.getElementById('actions-' + id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function debounce(fn, delay) {
+    var timer;
+    return function() {
+        clearTimeout(timer);
+        timer = setTimeout(fn, delay);
+    };
+}
+</script>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}登录 - 校园压力无感监测系统{% endblock %}
+
+{% block content %}
+<div class="login-page">
+    <div class="login-card">
+        <div class="login-header">
+            <div class="login-icon"><i class="bi bi-shield-check"></i></div>
+            <h2>校园压力无感监测系统</h2>
+            <p>Campus Stress Monitoring System</p>
+        </div>
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <div class="mb-3">
+                <label class="form-label">用户名</label>
+                <div style="display:flex;align-items:center;gap:10px;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:0 12px;">
+                    <i class="bi bi-person" style="color:var(--text-muted);"></i>
+                    <input type="text" class="form-control" name="username" placeholder="请输入用户名" required autofocus style="border:none;background:transparent;padding-left:0;">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">密码</label>
+                <div style="display:flex;align-items:center;gap:10px;background:var(--bg-secondary);border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:0 12px;">
+                    <i class="bi bi-lock" style="color:var(--text-muted);"></i>
+                    <input type="password" class="form-control" name="password" placeholder="请输入密码" required style="border:none;background:transparent;padding-left:0;">
+                </div>
+            </div>
+            <div class="mb-4" style="display:flex;align-items:center;gap:8px;">
+                <input type="checkbox" id="remember" name="remember" style="accent-color:var(--accent-blue);">
+                <label for="remember" style="font-size:13px;color:var(--text-secondary);">记住登录状态</label>
+            </div>
+            <button type="submit" class="btn-tech primary" style="width:100%;justify-content:center;padding:10px;">
+                <i class="bi bi-box-arrow-in-right"></i> 登 录
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+    .sidebar, .topbar, .flash-container { display: none; }
+    .main-content { margin-left: 0; padding-top: 0; }
+    .page-content { padding: 0; min-height: 100vh; }
+</style>
+{% endblock %}
